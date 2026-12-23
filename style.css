@@ -133,23 +133,51 @@ body {
   color: var(--text);
 }
 
-.phone-btn {
+.action-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+.phone-btn,
+.order-btn,
+.line-btn {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  background: #10b981;
   color: #fff;
   text-decoration: none;
   padding: 7px 12px;
   border-radius: 20px;
-  font-size: 0.88rem;
+  font-size: 0.85rem;
   font-weight: 600;
   white-space: nowrap;
   flex-shrink: 0;
 }
 
+.phone-btn {
+  background: #10b981;
+}
+
 .phone-btn:active {
   background: #059669;
+}
+
+.order-btn {
+  background: var(--primary);
+}
+
+.order-btn:active {
+  background: var(--primary-dark);
+}
+
+.line-btn {
+  background: #06c755;
+}
+
+.line-btn:active {
+  background: #05a546;
 }
 
 .store-note {

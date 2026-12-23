@@ -87,6 +87,7 @@ function parseGvizResponse(text) {
   const itemsIdx = findIdx(["常點", "品項", "推薦", "items", "Items"]);
   const photoIdx = findIdx(["菜單", "照片", "圖片", "photo", "Photo"]);
   const noteIdx = findIdx(["備註", "說明", "note", "Note"]);
+  const orderIdx = findIdx(["點餐", "連結", "LINE", "line", "order", "url", "link"]);
 
   return rows
     .map((row) => {
@@ -98,6 +99,7 @@ function parseGvizResponse(text) {
       const rawItems = getVal(itemsIdx !== -1 ? itemsIdx : 2);
       const rawPhotos = getVal(photoIdx !== -1 ? photoIdx : 3);
       const note = getVal(noteIdx !== -1 ? noteIdx : 4);
+      const rawOrderLinks = getVal(orderIdx !== -1 ? orderIdx : 5);
 
       const items = rawItems
         .split(/[,、\n]+/)
@@ -109,7 +111,12 @@ function parseGvizResponse(text) {
         .map(convertDriveImageUrl)
         .filter(Boolean);
 
-      return { name, phone, items, photos, note };
+      const orderLinks = rawOrderLinks
+        .split(/[,\n\s]+/)
+        .map((s) => s.trim())
+        .filter((s) => /^https?:\/\//i.test(s));
+
+      return { name, phone, items, photos, note, orderLinks };
     })
     .filter(Boolean);
 }
@@ -175,11 +182,23 @@ function renderStores(stores) {
       <article class="store-card">
         <div class="store-header">
           <h2 class="store-name">${escapeHtml(store.name)}</h2>
-          ${
-            store.phone
-              ? `<a class="phone-btn" href="tel:${escapeHtml(store.phone)}">📞 ${escapeHtml(store.phone)}</a>`
-              : ""
-          }
+          <div class="action-links">
+            ${
+              store.phone
+                ? `<a class="phone-btn" href="tel:${escapeHtml(store.phone)}">📞 ${escapeHtml(store.phone)}</a>`
+                : ""
+            }
+            ${
+              store.orderLinks && store.orderLinks.length
+                ? store.orderLinks
+                    .map((link) => {
+                      const isLine = /line\.me|lin\.ee/i.test(link);
+                      return `<a class="${isLine ? "line-btn" : "order-btn"}" href="${escapeHtml(link)}" target="_blank" rel="noopener noreferrer">${isLine ? "💬 官方 LINE" : "🛒 線上點餐"}</a>`;
+                    })
+                    .join("")
+                : ""
+            }
+          </div>
         </div>
         ${store.note ? `<p class="store-note">${escapeHtml(store.note)}</p>` : ""}
         ${
