@@ -1,3 +1,4 @@
+const DEFAULT_SHEET_ID = "1iYyq4ZuZh8U0FsqM98Sndd8XQUPJHZgVxh8tb7PMKt8";
 const STORAGE_KEY_SHEET_ID = "breakfast_sheet_id";
 const STORAGE_KEY_SHEET_NAME = "breakfast_sheet_name";
 const STORAGE_KEY_CACHE = "breakfast_stores_cache";
@@ -114,7 +115,7 @@ function parseGvizResponse(text) {
 }
 
 async function fetchStores() {
-  const sheetId = localStorage.getItem(STORAGE_KEY_SHEET_ID);
+  const sheetId = localStorage.getItem(STORAGE_KEY_SHEET_ID) || DEFAULT_SHEET_ID;
   const sheetName = localStorage.getItem(STORAGE_KEY_SHEET_NAME);
 
   if (!sheetId) {
