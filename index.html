@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <meta name="theme-color" content="#f97316" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <title>早餐查看清單</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-top">
+      <h1>🥐 早餐查看清單</h1>
+      <div class="header-actions">
+        <button id="refreshBtn" class="icon-btn" title="重新整理" aria-label="重新整理">🔄</button>
+        <button id="settingsBtn" class="icon-btn" title="設定雲端試算表" aria-label="設定">⚙️</button>
+      </div>
+    </div>
+    <div class="search-wrap">
+      <input
+        type="search"
+        id="searchInput"
+        placeholder="搜尋店名、常點品項或備註..."
+        autocomplete="off"
+      />
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="statusBanner" class="status-banner hidden"></div>
+    <div id="storeList" class="store-list"></div>
+  </main>
+
+  <!-- 圖片放大燈箱 -->
+  <div id="lightbox" class="lightbox hidden" role="dialog" aria-modal="true" aria-label="菜單照片檢視">
+    <button id="lightboxClose" class="lightbox-close" aria-label="關閉">✕</button>
+    <img id="lightboxImg" src="" alt="菜單照片" />
+    <div id="lightboxCaption" class="lightbox-caption"></div>
+  </div>
+
+  <!-- 設定視窗 -->
+  <div id="settingsModal" class="modal hidden" role="dialog" aria-modal="true" aria-label="雲端試算表設定">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>⚙️ 雲端試算表設定</h2>
+        <button id="settingsClose" class="icon-btn" aria-label="關閉">✕</button>
+      </div>
+      <div class="modal-body">
+        <label for="sheetIdInput">Google 試算表 ID 或完整網址</label>
+        <input
+          type="text"
+          id="sheetIdInput"
+          placeholder="貼上 Google Sheet 網址或 ID"
+        />
+        <p class="hint">
+          範例：<code>https://docs.google.com/spreadsheets/d/<strong>1BxiM...</strong>/edit</code><br />
+          請確認試算表共用權限已設為「知道連結的使用者均可檢視」。
+        </p>
+        <label for="sheetNameInput">工作表名稱（選填，預設為第一個工作表）</label>
+        <input
+          type="text"
+          id="sheetNameInput"
+          placeholder="例如：工作表1 或 Stores"
+        />
+      </div>
+      <div class="modal-footer">
+        <button id="demoBtn" class="btn btn-secondary">載入範例資料</button>
+        <button id="saveSettingsBtn" class="btn btn-primary">儲存並載入</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

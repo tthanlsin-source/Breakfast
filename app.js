@@ -1,0 +1,270 @@
+const STORAGE_KEY_SHEET_ID = "breakfast_sheet_id";
+const STORAGE_KEY_SHEET_NAME = "breakfast_sheet_name";
+const STORAGE_KEY_CACHE = "breakfast_stores_cache";
+
+const DEMO_STORES = [
+  {
+    name: "美而美早餐（範例）",
+    phone: "02-2345-6789",
+    items: ["起司蛋餅", "大冰奶", "蘿蔔糕加蛋"],
+    photos: [
+      "https://images.unsplash.com/photo-1533089860892-a7c6f0a88666?auto=format&fit=crop&w=800&q=80"
+    ],
+    note: "範例資料：請點右上角 ⚙️ 設定您的 Google 試算表"
+  },
+  {
+    name: "傳統豆漿店（範例）",
+    phone: "0912-345-678",
+    items: ["燒餅油條", "熱豆漿", "飯糰"],
+    photos: [
+      "https://images.unsplash.com/photo-1504754524776-8f4f37790ca0?auto=format&fit=crop&w=800&q=80"
+    ],
+    note: "週一公休，早上 6:00 開賣"
+  }
+];
+
+let allStores = [];
+
+const storeListEl = document.getElementById("storeList");
+const searchInput = document.getElementById("searchInput");
+const statusBanner = document.getElementById("statusBanner");
+const refreshBtn = document.getElementById("refreshBtn");
+const settingsBtn = document.getElementById("settingsBtn");
+const settingsModal = document.getElementById("settingsModal");
+const settingsClose = document.getElementById("settingsClose");
+const sheetIdInput = document.getElementById("sheetIdInput");
+const sheetNameInput = document.getElementById("sheetNameInput");
+const saveSettingsBtn = document.getElementById("saveSettingsBtn");
+const demoBtn = document.getElementById("demoBtn");
+const lightbox = document.getElementById("lightbox");
+const lightboxImg = document.getElementById("lightboxImg");
+const lightboxCaption = document.getElementById("lightboxCaption");
+const lightboxClose = document.getElementById("lightboxClose");
+
+function extractSheetId(input) {
+  const trimmed = (input || "").trim();
+  const match = trimmed.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+  return match ? match[1] : trimmed;
+}
+
+function convertDriveImageUrl(url) {
+  const trimmed = (url || "").trim();
+  if (!trimmed) return "";
+  // 支援 https://drive.google.com/file/d/FILE_ID/view 或 ?id=FILE_ID
+  const fileMatch = trimmed.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
+  if (fileMatch) {
+    return `https://lh3.googleusercontent.com/d/${fileMatch[1]}`;
+  }
+  const idMatch = trimmed.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+  if (idMatch && trimmed.includes("drive.google.com")) {
+    return `https://lh3.googleusercontent.com/d/${idMatch[1]}`;
+  }
+  return trimmed;
+}
+
+function showBanner(msg, isError = false) {
+  statusBanner.textContent = msg;
+  statusBanner.classList.toggle("error", isError);
+  statusBanner.classList.remove("hidden");
+}
+
+function hideBanner() {
+  statusBanner.classList.add("hidden");
+}
+
+function parseGvizResponse(text) {
+  const jsonStr = text.substring(text.indexOf("{"), text.lastIndexOf("}") + 1);
+  const data = JSON.parse(jsonStr);
+  const cols = data.table.cols.map((c) => (c.label || "").trim());
+  const rows = data.table.rows || [];
+
+  const findIdx = (keywords) =>
+    cols.findIndex((label) => keywords.some((k) => label.includes(k)));
+
+  const nameIdx = findIdx(["店名", "名稱", "name", "Name"]);
+  const phoneIdx = findIdx(["電話", "手機", "phone", "Phone"]);
+  const itemsIdx = findIdx(["常點", "品項", "推薦", "items", "Items"]);
+  const photoIdx = findIdx(["菜單", "照片", "圖片", "photo", "Photo"]);
+  const noteIdx = findIdx(["備註", "說明", "note", "Note"]);
+
+  return rows
+    .map((row) => {
+      const getVal = (idx) => (idx >= 0 && row.c[idx] && row.c[idx].v != null ? String(row.c[idx].v).trim() : "");
+      const name = getVal(nameIdx !== -1 ? nameIdx : 0);
+      if (!name) return null;
+
+      const phone = getVal(phoneIdx !== -1 ? phoneIdx : 1);
+      const rawItems = getVal(itemsIdx !== -1 ? itemsIdx : 2);
+      const rawPhotos = getVal(photoIdx !== -1 ? photoIdx : 3);
+      const note = getVal(noteIdx !== -1 ? noteIdx : 4);
+
+      const items = rawItems
+        .split(/[,、\n]+/)
+        .map((s) => s.trim())
+        .filter(Boolean);
+
+      const photos = rawPhotos
+        .split(/[,\n\s]+/)
+        .map(convertDriveImageUrl)
+        .filter(Boolean);
+
+      return { name, phone, items, photos, note };
+    })
+    .filter(Boolean);
+}
+
+async function fetchStores() {
+  const sheetId = localStorage.getItem(STORAGE_KEY_SHEET_ID);
+  const sheetName = localStorage.getItem(STORAGE_KEY_SHEET_NAME);
+
+  if (!sheetId) {
+    allStores = DEMO_STORES;
+    showBanner("目前顯示範例資料。請點右上角 ⚙️ 貼上您的 Google 試算表網址。");
+    renderStores(allStores);
+    return;
+  }
+
+  showBanner("正在從 Google 雲端載入最新菜單...");
+  let url = `https://docs.google.com/spreadsheets/d/${encodeURIComponent(sheetId)}/gviz/tq?tqx=out:json`;
+  if (sheetName) {
+    url += `&sheet=${encodeURIComponent(sheetName)}`;
+  }
+
+  try {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const text = await res.text();
+    const stores = parseGvizResponse(text);
+    allStores = stores;
+    localStorage.setItem(STORAGE_KEY_CACHE, JSON.stringify(stores));
+    hideBanner();
+    renderStores(allStores);
+  } catch (err) {
+    const cached = localStorage.getItem(STORAGE_KEY_CACHE);
+    if (cached) {
+      allStores = JSON.parse(cached);
+      showBanner("無法連線至雲端，已顯示上次快取資料。", true);
+      renderStores(allStores);
+    } else {
+      showBanner("讀取試算表失敗，請確認試算表 ID 正確且已開啟「知道連結的使用者均可檢視」。", true);
+      renderStores([]);
+    }
+  }
+}
+
+function renderStores(stores) {
+  const keyword = (searchInput.value || "").trim().toLowerCase();
+  const filtered = stores.filter((s) => {
+    if (!keyword) return true;
+    return (
+      s.name.toLowerCase().includes(keyword) ||
+      s.items.some((i) => i.toLowerCase().includes(keyword)) ||
+      (s.note && s.note.toLowerCase().includes(keyword))
+    );
+  });
+
+  if (filtered.length === 0) {
+    storeListEl.innerHTML = `<div class="empty-state">找不到符合的早餐店資料 🥐</div>`;
+    return;
+  }
+
+  storeListEl.innerHTML = filtered
+    .map(
+      (store) => `
+      <article class="store-card">
+        <div class="store-header">
+          <h2 class="store-name">${escapeHtml(store.name)}</h2>
+          ${
+            store.phone
+              ? `<a class="phone-btn" href="tel:${escapeHtml(store.phone)}">📞 ${escapeHtml(store.phone)}</a>`
+              : ""
+          }
+        </div>
+        ${store.note ? `<p class="store-note">${escapeHtml(store.note)}</p>` : ""}
+        ${
+          store.items.length
+            ? `<div class="section-label">常點品項</div>
+               <div class="tags">${store.items.map((item) => `<span class="tag">${escapeHtml(item)}</span>`).join("")}</div>`
+            : ""
+        }
+        ${
+          store.photos.length
+            ? `<div class="section-label">菜單照片（點擊放大）</div>
+               <div class="menu-photos">
+                 ${store.photos
+                   .map(
+                     (photo, idx) =>
+                       `<img class="menu-thumb" src="${escapeHtml(photo)}" alt="${escapeHtml(store.name)} 菜單 ${idx + 1}" loading="lazy" data-caption="${escapeHtml(store.name)}" />`
+                   )
+                   .join("")}
+               </div>`
+            : ""
+        }
+      </article>
+    `
+    )
+    .join("");
+}
+
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+// Event Listeners
+searchInput.addEventListener("input", () => renderStores(allStores));
+refreshBtn.addEventListener("click", fetchStores);
+
+settingsBtn.addEventListener("click", () => {
+  sheetIdInput.value = localStorage.getItem(STORAGE_KEY_SHEET_ID) || "";
+  sheetNameInput.value = localStorage.getItem(STORAGE_KEY_SHEET_NAME) || "";
+  settingsModal.classList.remove("hidden");
+});
+
+settingsClose.addEventListener("click", () => settingsModal.classList.add("hidden"));
+
+saveSettingsBtn.addEventListener("click", () => {
+  const id = extractSheetId(sheetIdInput.value);
+  const name = sheetNameInput.value.trim();
+  if (id) {
+    localStorage.setItem(STORAGE_KEY_SHEET_ID, id);
+  } else {
+    localStorage.removeItem(STORAGE_KEY_SHEET_ID);
+  }
+  if (name) {
+    localStorage.setItem(STORAGE_KEY_SHEET_NAME, name);
+  } else {
+    localStorage.removeItem(STORAGE_KEY_SHEET_NAME);
+  }
+  settingsModal.classList.add("hidden");
+  fetchStores();
+});
+
+demoBtn.addEventListener("click", () => {
+  localStorage.removeItem(STORAGE_KEY_SHEET_ID);
+  localStorage.removeItem(STORAGE_KEY_SHEET_NAME);
+  settingsModal.classList.add("hidden");
+  fetchStores();
+});
+
+storeListEl.addEventListener("click", (e) => {
+  const img = e.target.closest(".menu-thumb");
+  if (!img) return;
+  lightboxImg.src = img.src;
+  lightboxCaption.textContent = img.dataset.caption || "";
+  lightbox.classList.remove("hidden");
+});
+
+lightboxClose.addEventListener("click", () => lightbox.classList.add("hidden"));
+lightbox.addEventListener("click", (e) => {
+  if (e.target === lightbox) lightbox.classList.add("hidden");
+});
+
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}
+
+fetchStores();
