@@ -76,8 +76,14 @@ function hideBanner() {
 function parseGvizResponse(text) {
   const jsonStr = text.substring(text.indexOf("{"), text.lastIndexOf("}") + 1);
   const data = JSON.parse(jsonStr);
-  const cols = data.table.cols.map((c) => (c.label || "").trim());
-  const rows = data.table.rows || [];
+  let cols = data.table.cols.map((c) => (c.label || "").trim());
+  let rows = data.table.rows || [];
+
+  // 若 Google Sheets 未自動辨識標題列（label 皆為空），則改用第一列當作標題
+  if (cols.every((c) => !c) && rows.length > 0) {
+    cols = rows[0].c.map((cell) => (cell && cell.v != null ? String(cell.v).trim() : ""));
+    rows = rows.slice(1);
+  }
 
   const findIdx = (keywords) =>
     cols.findIndex((label) => keywords.some((k) => label.includes(k)));
