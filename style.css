@@ -119,6 +119,22 @@ body {
   box-shadow: var(--shadow);
 }
 
+.store-card.closed-today {
+  border-color: #fca5a5;
+  background: #fef2f2;
+}
+
+.closed-badge {
+  display: inline-block;
+  margin-top: 4px;
+  background: #dc2626;
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+
 .store-header {
   display: flex;
   justify-content: space-between;

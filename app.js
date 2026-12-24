@@ -172,6 +172,23 @@ async function fetchStores() {
   }
 }
 
+function isClosedToday(note) {
+  if (!note) return false;
+  const today = new Date().getDay(); // 0=日, 1=一, ..., 6=六
+  const dayChars = ["日", "一", "二", "三", "四", "五", "六"];
+  const todayChar = dayChars[today];
+
+  const regex = /(?:週|星期|禮拜)([一二三四五六日天、,，及和\s]+)(?:公休|店休|休息)/g;
+  let match;
+  while ((match = regex.exec(note)) !== null) {
+    const daysStr = match[1];
+    if (daysStr.includes(todayChar) || (today === 0 && daysStr.includes("天"))) {
+      return true;
+    }
+  }
+  return false;
+}
+
 function renderStores(stores) {
   const keyword = (searchInput.value || "").trim().toLowerCase();
   const filtered = stores.filter((s) => {
@@ -189,11 +206,15 @@ function renderStores(stores) {
   }
 
   storeListEl.innerHTML = filtered
-    .map(
-      (store) => `
-      <article class="store-card">
+    .map((store) => {
+      const closedToday = isClosedToday(store.note);
+      return `
+      <article class="store-card${closedToday ? " closed-today" : ""}">
         <div class="store-header">
-          <h2 class="store-name">${escapeHtml(store.name)}</h2>
+          <div>
+            <h2 class="store-name">${escapeHtml(store.name)}</h2>
+            ${closedToday ? `<span class="closed-badge">⚠️ 今日公休</span>` : ""}
+          </div>
           <div class="action-links">
             ${
               store.phone
@@ -233,8 +254,8 @@ function renderStores(stores) {
             : ""
         }
       </article>
-    `
-    )
+    `;
+    })
     .join("");
 }
 
