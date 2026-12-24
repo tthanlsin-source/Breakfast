@@ -139,13 +139,13 @@ async function fetchStores() {
   }
 
   showBanner("正在從 Google 雲端載入最新菜單...");
-  let url = `https://docs.google.com/spreadsheets/d/${encodeURIComponent(sheetId)}/gviz/tq?tqx=out:json`;
+  let url = `https://docs.google.com/spreadsheets/d/${encodeURIComponent(sheetId)}/gviz/tq?tqx=out:json&_=${Date.now()}`;
   if (sheetName) {
     url += `&sheet=${encodeURIComponent(sheetName)}`;
   }
 
   try {
-    const res = await fetch(url);
+    const res = await fetch(url, { cache: "no-store" });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const text = await res.text();
     const stores = parseGvizResponse(text);
