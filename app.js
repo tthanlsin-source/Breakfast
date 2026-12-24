@@ -79,10 +79,16 @@ function parseGvizResponse(text) {
   let cols = data.table.cols.map((c) => (c.label || "").trim());
   let rows = data.table.rows || [];
 
-  // 若 Google Sheets 未自動辨識標題列（label 皆為空），則改用第一列當作標題
+  // 若 Google Sheets 未自動辨識標題列（label 皆為空），檢查第一列是否為標題列（包含「店名」或「電話」等關鍵字）
   if (cols.every((c) => !c) && rows.length > 0) {
-    cols = rows[0].c.map((cell) => (cell && cell.v != null ? String(cell.v).trim() : ""));
-    rows = rows.slice(1);
+    const firstRowLabels = rows[0].c.map((cell) => (cell && cell.v != null ? String(cell.v).trim() : ""));
+    const isHeaderRow = firstRowLabels.some((label) =>
+      ["店名", "名稱", "電話", "常點", "菜單", "點餐", "name", "phone"].some((k) => label.includes(k))
+    );
+    if (isHeaderRow) {
+      cols = firstRowLabels;
+      rows = rows.slice(1);
+    }
   }
 
   const findIdx = (keywords) =>
