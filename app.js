@@ -25,6 +25,12 @@ const DEMO_STORES = [
 ];
 
 let allStores = [];
+let currentTab = "breakfast";
+
+const TAB_SHEETS = {
+  breakfast: "",
+  lunchDinner: "工作表2"
+};
 
 const storeListEl = document.getElementById("storeList");
 const searchInput = document.getElementById("searchInput");
@@ -135,7 +141,9 @@ function parseGvizResponse(text) {
 
 async function fetchStores() {
   const sheetId = localStorage.getItem(STORAGE_KEY_SHEET_ID) || DEFAULT_SHEET_ID;
-  const sheetName = localStorage.getItem(STORAGE_KEY_SHEET_NAME);
+  const customSheetName = localStorage.getItem(STORAGE_KEY_SHEET_NAME);
+  const sheetName = currentTab === "lunchDinner" ? TAB_SHEETS.lunchDinner : customSheetName;
+  const cacheKey = `${STORAGE_KEY_CACHE}_${currentTab}`;
 
   if (!sheetId) {
     allStores = DEMO_STORES;
@@ -156,11 +164,11 @@ async function fetchStores() {
     const text = await res.text();
     const stores = parseGvizResponse(text);
     allStores = stores;
-    localStorage.setItem(STORAGE_KEY_CACHE, JSON.stringify(stores));
+    localStorage.setItem(cacheKey, JSON.stringify(stores));
     hideBanner();
     renderStores(allStores);
   } catch (err) {
-    const cached = localStorage.getItem(STORAGE_KEY_CACHE);
+    const cached = localStorage.getItem(cacheKey);
     if (cached) {
       allStores = JSON.parse(cached);
       showBanner("無法連線至雲端，已顯示上次快取資料。", true);
@@ -201,11 +209,17 @@ function renderStores(stores) {
   });
 
   if (filtered.length === 0) {
-    storeListEl.innerHTML = `<div class="empty-state">找不到符合的早餐店資料 🥐</div>`;
+    storeListEl.innerHTML = `<div class="empty-state">找不到符合的店家資料 🍽️</div>`;
     return;
   }
 
-  storeListEl.innerHTML = filtered
+  const sorted = [...filtered].sort((a, b) => {
+    const aClosed = isClosedToday(a.note) ? 1 : 0;
+    const bClosed = isClosedToday(b.note) ? 1 : 0;
+    return aClosed - bClosed;
+  });
+
+  storeListEl.innerHTML = sorted
     .map((store) => {
       const closedToday = isClosedToday(store.note);
       return `
@@ -268,6 +282,20 @@ function escapeHtml(str) {
 }
 
 // Event Listeners
+document.querySelectorAll(".tab-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const tab = btn.dataset.tab;
+    if (tab === currentTab) return;
+    currentTab = tab;
+    document.querySelectorAll(".tab-btn").forEach((b) => {
+      const isActive = b.dataset.tab === currentTab;
+      b.classList.toggle("active", isActive);
+      b.setAttribute("aria-selected", String(isActive));
+    });
+    fetchStores();
+  });
+});
+
 searchInput.addEventListener("input", () => renderStores(allStores));
 refreshBtn.addEventListener("click", fetchStores);
 
