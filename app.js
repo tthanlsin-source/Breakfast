@@ -262,7 +262,7 @@ function renderStores(stores) {
                  ${store.photos
                    .map(
                      (photo, idx) =>
-                       `<img class="menu-thumb" src="${escapeHtml(photo)}" alt="${escapeHtml(store.name)} 菜單 ${idx + 1}" loading="lazy" data-caption="${escapeHtml(store.name)}" />`
+                       `<img class="menu-thumb" src="${escapeHtml(photo)}" alt="${escapeHtml(store.name)} 菜單 ${idx + 1}" loading="lazy" data-caption="${escapeHtml(store.name)}" data-phone="${escapeHtml(store.phone || "")}" />`
                    )
                    .join("")}
                </div>`
@@ -335,8 +335,12 @@ demoBtn.addEventListener("click", () => {
 storeListEl.addEventListener("click", (e) => {
   const img = e.target.closest(".menu-thumb");
   if (!img) return;
+  const storeName = img.dataset.caption || "";
+  const phone = img.dataset.phone || "";
   lightboxImg.src = img.src;
-  lightboxCaption.textContent = img.dataset.caption || "";
+  lightboxCaption.textContent = phone ? `${storeName}  📞 ${phone}` : storeName;
+  lightboxShare.dataset.name = storeName;
+  lightboxShare.dataset.phone = phone;
   lightbox.classList.remove("hidden");
 });
 
@@ -347,7 +351,9 @@ lightbox.addEventListener("click", (e) => {
 
 lightboxShare.addEventListener("click", async () => {
   const imgUrl = lightboxImg.src;
-  const caption = lightboxCaption.textContent || "菜單";
+  const storeName = lightboxShare.dataset.name || "菜單";
+  const phone = lightboxShare.dataset.phone || "";
+  const shareText = phone ? `${storeName}\n📞 ${phone}` : storeName;
   if (!imgUrl) return;
 
   lightboxShare.disabled = true;
@@ -358,12 +364,13 @@ lightboxShare.addEventListener("click", async () => {
     if (!res.ok) throw new Error("Fetch failed");
     const blob = await res.blob();
     const ext = blob.type && blob.type.includes("png") ? "png" : "jpg";
-    const file = new File([blob], `${caption}-菜單.${ext}`, { type: blob.type || "image/jpeg" });
+    const file = new File([blob], `${storeName}-菜單.${ext}`, { type: blob.type || "image/jpeg" });
 
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       await navigator.share({
         files: [file],
-        title: `${caption} 菜單`
+        title: `${storeName} 菜單`,
+        text: shareText
       });
       return;
     }
@@ -373,7 +380,8 @@ lightboxShare.addEventListener("click", async () => {
     if (navigator.share) {
       try {
         await navigator.share({
-          title: `${caption} 菜單`,
+          title: `${storeName} 菜單`,
+          text: shareText,
           url: imgUrl
         });
       } catch (e) {
