@@ -349,6 +349,50 @@ lightbox.addEventListener("click", (e) => {
   if (e.target === lightbox) lightbox.classList.add("hidden");
 });
 
+async function createLabeledImageBlob(imgUrl, storeName, phone) {
+  const res = await fetch(imgUrl);
+  if (!res.ok) throw new Error("Fetch failed");
+  const origBlob = await res.blob();
+
+  try {
+    const objUrl = URL.createObjectURL(origBlob);
+    const img = await new Promise((resolve, reject) => {
+      const i = new Image();
+      i.onload = () => resolve(i);
+      i.onerror = reject;
+      i.src = objUrl;
+    });
+    URL.revokeObjectURL(objUrl);
+
+    const w = img.naturalWidth || img.width;
+    const h = img.naturalHeight || img.height;
+    const headerH = Math.max(56, Math.round(w * 0.08));
+    const fontSize = Math.max(22, Math.round(headerH * 0.45));
+
+    const canvas = document.createElement("canvas");
+    canvas.width = w;
+    canvas.height = h + headerH;
+    const ctx = canvas.getContext("2d");
+
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, w, headerH);
+    ctx.fillStyle = "#1f2937";
+    ctx.font = `bold ${fontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", sans-serif`;
+    ctx.textBaseline = "middle";
+    const label = phone ? `${storeName}   📞 ${phone}` : storeName;
+    ctx.fillText(label, Math.round(headerH * 0.35), Math.round(headerH / 2), w - Math.round(headerH * 0.7));
+
+    ctx.drawImage(img, 0, headerH, w, h);
+
+    const labeledBlob = await new Promise((resolve) =>
+      canvas.toBlob((b) => resolve(b), "image/jpeg", 0.92)
+    );
+    return labeledBlob || origBlob;
+  } catch (e) {
+    return origBlob;
+  }
+}
+
 lightboxShare.addEventListener("click", async () => {
   const imgUrl = lightboxImg.src;
   const storeName = lightboxShare.dataset.name || "菜單";
@@ -360,11 +404,12 @@ lightboxShare.addEventListener("click", async () => {
   lightboxShare.textContent = "⏳ 準備圖片中...";
 
   try {
-    const res = await fetch(imgUrl);
-    if (!res.ok) throw new Error("Fetch failed");
-    const blob = await res.blob();
-    const ext = blob.type && blob.type.includes("png") ? "png" : "jpg";
-    const file = new File([blob], `${storeName}-菜單.${ext}`, { type: blob.type || "image/jpeg" });
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(shareText).catch(() => {});
+    }
+    const blob = await createLabeledImageBlob(imgUrl, storeName, phone);
+    const safePhone = phone ? `_${phone}` : "";
+    const file = new File([blob], `${storeName}${safePhone}_菜單.jpg`, { type: blob.type || "image/jpeg" });
 
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       await navigator.share({
