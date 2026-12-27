@@ -47,6 +47,7 @@ const lightbox = document.getElementById("lightbox");
 const lightboxImg = document.getElementById("lightboxImg");
 const lightboxCaption = document.getElementById("lightboxCaption");
 const lightboxClose = document.getElementById("lightboxClose");
+const lightboxShare = document.getElementById("lightboxShare");
 
 function extractSheetId(input) {
   const trimmed = (input || "").trim();
@@ -342,6 +343,49 @@ storeListEl.addEventListener("click", (e) => {
 lightboxClose.addEventListener("click", () => lightbox.classList.add("hidden"));
 lightbox.addEventListener("click", (e) => {
   if (e.target === lightbox) lightbox.classList.add("hidden");
+});
+
+lightboxShare.addEventListener("click", async () => {
+  const imgUrl = lightboxImg.src;
+  const caption = lightboxCaption.textContent || "菜單";
+  if (!imgUrl) return;
+
+  lightboxShare.disabled = true;
+  lightboxShare.textContent = "⏳ 準備圖片中...";
+
+  try {
+    const res = await fetch(imgUrl);
+    if (!res.ok) throw new Error("Fetch failed");
+    const blob = await res.blob();
+    const ext = blob.type && blob.type.includes("png") ? "png" : "jpg";
+    const file = new File([blob], `${caption}-菜單.${ext}`, { type: blob.type || "image/jpeg" });
+
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({
+        files: [file],
+        title: `${caption} 菜單`
+      });
+      return;
+    }
+    throw new Error("File share not supported");
+  } catch (err) {
+    if (err && err.name === "AbortError") return;
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: `${caption} 菜單`,
+          url: imgUrl
+        });
+      } catch (e) {
+        // 使用者取消分享
+      }
+    } else {
+      alert("您的瀏覽器不支援一鍵分享，請長按圖片儲存或複製連結。");
+    }
+  } finally {
+    lightboxShare.disabled = false;
+    lightboxShare.textContent = "📤 分享圖片";
+  }
 });
 
 if ("serviceWorker" in navigator) {

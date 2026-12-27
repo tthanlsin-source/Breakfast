@@ -312,6 +312,31 @@ body {
   font-size: 0.95rem;
 }
 
+.lightbox-share {
+  margin-top: 12px;
+  background: var(--primary);
+  color: #fff;
+  border: none;
+  padding: 10px 20px;
+  border-radius: 999px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+
+.lightbox-share:active {
+  background: var(--primary-dark);
+}
+
+.lightbox-share:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
 /* Modal */
 .modal {
   position: fixed;
