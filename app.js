@@ -48,6 +48,7 @@ const lightboxImg = document.getElementById("lightboxImg");
 const lightboxCaption = document.getElementById("lightboxCaption");
 const lightboxClose = document.getElementById("lightboxClose");
 const lightboxShare = document.getElementById("lightboxShare");
+const lightboxCall = document.getElementById("lightboxCall");
 
 function extractSheetId(input) {
   const trimmed = (input || "").trim();
@@ -341,6 +342,13 @@ storeListEl.addEventListener("click", (e) => {
   lightboxCaption.textContent = phone ? `${storeName}  📞 ${phone}` : storeName;
   lightboxShare.dataset.name = storeName;
   lightboxShare.dataset.phone = phone;
+  if (phone) {
+    lightboxCall.href = `tel:${phone}`;
+    lightboxCall.textContent = `📞 撥打 ${phone}`;
+    lightboxCall.classList.remove("hidden");
+  } else {
+    lightboxCall.classList.add("hidden");
+  }
   lightbox.classList.remove("hidden");
 });
 

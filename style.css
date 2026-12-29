@@ -312,9 +312,16 @@ body {
   font-size: 0.95rem;
 }
 
-.lightbox-share {
+.lightbox-actions {
   margin-top: 12px;
-  background: var(--primary);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.lightbox-call,
+.lightbox-share {
   color: #fff;
   border: none;
   padding: 10px 20px;
@@ -325,7 +332,20 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  text-decoration: none;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+
+.lightbox-call {
+  background: #10b981;
+}
+
+.lightbox-call:active {
+  background: #059669;
+}
+
+.lightbox-share {
+  background: var(--primary);
 }
 
 .lightbox-share:active {

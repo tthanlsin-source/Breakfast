@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <title>早餐查看清單</title>
   <link rel="manifest" href="manifest.json" />
-  <link rel="stylesheet" href="style.css?v=6" />
+  <link rel="stylesheet" href="style.css?v=9" />
 </head>
 <body>
   <header class="app-header">
@@ -43,7 +43,10 @@
     <button id="lightboxClose" class="lightbox-close" aria-label="關閉">✕</button>
     <img id="lightboxImg" src="" alt="菜單照片" />
     <div id="lightboxCaption" class="lightbox-caption"></div>
-    <button id="lightboxShare" class="lightbox-share" type="button">📤 分享圖片</button>
+    <div class="lightbox-actions">
+      <a id="lightboxCall" class="lightbox-call hidden" href="">📞 撥打電話</a>
+      <button id="lightboxShare" class="lightbox-share" type="button">📤 分享圖片</button>
+    </div>
   </div>
 
   <!-- 設定視窗 -->
@@ -78,6 +81,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=8"></script>
+  <script src="app.js?v=9"></script>
 </body>
 </html>
